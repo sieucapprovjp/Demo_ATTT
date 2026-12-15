@@ -1,47 +1,107 @@
-# Demo_ATTT — An toàn thông tin trong thanh toán điện tử
+# Payment Security Lab
 
-Dự án học + demo các **cơ chế an toàn bảo mật** trong 4 mô hình thanh toán điện tử:
-thẻ/EMV, ví điện tử & QR, chuyển khoản liên ngân hàng, và Open Banking/API.
+Ứng dụng web giáo dục mô phỏng **cơ chế an toàn thông tin trong thanh toán điện tử**: tạo giao dịch
+hư cấu, băm SHA-256, ký HMAC-SHA256, giả lập tấn công (sửa đổi dữ liệu, replay) và quan sát kết quả
+kiểm tra toàn vẹn trên dashboard.
 
-Mỗi module là một script Python **chạy được**, gồm: giải thích lý thuyết ngắn →
-demo cơ chế phòng vệ → **mô phỏng tấn công** → kết luận. Chỉ dùng thư viện chuẩn
-(không cần cài thêm gì).
+> ⚠️ **Chỉ phục vụ học tập.** Không có kết nối ngân hàng thật, không lưu thông tin thẻ hay dữ liệu
+> tài chính cá nhân, không dùng cho môi trường production.
 
-## Chạy
+## Yêu cầu môi trường
+
+| Thành phần | Phiên bản |
+| --- | --- |
+| Python | 3.12+ (đã kiểm thử với 3.13) |
+| Node.js | 20.19+ / 22.12+ (đã kiểm thử với 26) |
+| npm | 10+ |
+
+## Cài đặt
 
 ```bash
-python run.py        # liệt kê module
-python run.py 1      # chạy module 1
+# 1. Backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows
+# source .venv/bin/activate       # macOS / Linux
+pip install -r backend/requirements.txt
+
+# 2. Frontend
+cd frontend
+npm install
 ```
 
-Hoặc chạy trực tiếp một module:
+## Chạy ứng dụng
+
+Mở hai terminal.
+
+**Terminal 1 – Backend** (mặc định `http://127.0.0.1:8000`):
 
 ```bash
-python -m demos.m01_integrity_auth
+cd backend
+uvicorn app.main:app --reload --port 8000
 ```
 
-## Lộ trình
+**Terminal 2 – Frontend** (mặc định `http://localhost:5173`):
 
-| # | Module | Nội dung | Mô hình |
-|---|--------|----------|---------|
-| 1 | `m01_integrity_auth` | Toàn vẹn & xác thực: hash vs MAC, HMAC, chống replay, chữ ký số | Nền tảng |
-| 2 | `m02_card_emv` | EMV ARQC cryptogram, tokenization, 3-D Secure 2 (SCA) | Thẻ |
-| 3 | `m03_wallet_qr` | OTP, idempotency, race condition/double-spend, ký QR VietQR | Ví & QR |
-| 4 | `m04_interbank` | ISO 8583 MAC, chữ ký lô, đối soát & toàn vẹn settlement | Liên ngân hàng |
-| 5 | `m05_openbanking` | OAuth2 + PKCE, mTLS, webhook signature, consent | Open Banking |
-
-## Cấu trúc
-
-```
-common/
-  codec.py     # canonical JSON, HMAC, so sánh constant-time
-  rsa_toy.py   # RSA "đồ chơi" để minh hoạ chữ ký số (KHÔNG dùng thật)
-  ui.py        # in màu cho dễ đọc
-demos/
-  m01_integrity_auth.py
-run.py
+```bash
+cd frontend
+npm run dev
 ```
 
-> ⚠️ Toàn bộ code ở đây **chỉ để học**. Mật mã thật phải dùng thư viện đã được
-> kiểm định (`cryptography`) với tham số đúng chuẩn (RSA-3072/ECDSA P-256,
-> AES-GCM, HKDF...), HSM cho khoá, và tuân thủ PCI DSS / EMVCo / quy định SBV.
+Vite proxy `/api` sang backend, nên trình duyệt chỉ làm việc với một origin. Có thể mở
+`http://127.0.0.1:8000/api/health` hoặc `http://127.0.0.1:8000/docs` để kiểm tra API trực tiếp.
+
+## Kiểm thử
+
+```bash
+# Backend
+cd backend
+python -m pytest
+
+# Frontend
+cd frontend
+npx vitest run
+npx tsc -b
+npm run lint
+```
+
+## Cấu hình
+
+| Biến môi trường | Mặc định | Mô tả |
+| --- | --- | --- |
+| `PSL_DATABASE_PATH` | `backend/data/payment_lab.db` | Đường dẫn file SQLite |
+| `PSL_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Origin được phép gọi API |
+| `VITE_API_BASE_URL` | `/api` | Tiền tố API mà frontend sử dụng |
+
+## Cấu trúc dự án
+
+```
+backend/
+  app/
+    config.py        # cấu hình từ biến môi trường
+    db.py            # kết nối + khởi tạo SQLite
+    main.py          # FastAPI app, CORS, /api/health
+  tests/
+  pytest.ini
+frontend/
+  src/
+    lib/api.ts       # client API có kiểu dữ liệu
+    App.tsx          # shell ứng dụng
+    index.css        # Tailwind v4 + HeroUI theme
+docs/
+  ARCHITECTURE.md
+PROJECT_PLAN.md      # đặc tả và kế hoạch triển khai
+```
+
+## Trạng thái triển khai
+
+| Phase | Nội dung | Trạng thái |
+| --- | --- | --- |
+| 0 | Foundation: scaffold, SQLite, kết nối FE ↔ BE | ✅ hoàn thành |
+| 1 | UI/UX: layout, sidebar, dashboard, payment, attack, security center | ⬜ chưa bắt đầu |
+| 2 | Payment engine: model, tạo/lưu/truy vấn giao dịch | ⬜ chưa bắt đầu |
+| 3 | Crypto engine: SHA-256, HMAC-SHA256, verify | ⬜ chưa bắt đầu |
+| 4 | Attack simulation: tampering, replay | ⬜ chưa bắt đầu |
+| 5 | Visualization: luồng giao dịch, PASS/FAIL | ⬜ chưa bắt đầu |
+| 6 | Testing & finalization | ⬜ chưa bắt đầu |
+
+Chi tiết đặc tả: [`PROJECT_PLAN.md`](./PROJECT_PLAN.md). Quyết định kiến trúc: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
