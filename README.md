@@ -50,6 +50,31 @@ npm run dev
 Vite proxy `/api` sang backend, nên trình duyệt chỉ làm việc với một origin. Có thể mở
 `http://127.0.0.1:8000/api/health` hoặc `http://127.0.0.1:8000/docs` để kiểm tra API trực tiếp.
 
+## API hiện có
+
+| Method | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| `GET` | `/api/health` | Trạng thái ứng dụng và SQLite |
+| `POST` | `/api/transactions` | Tạo giao dịch hư cấu (trả về `201`) |
+| `GET` | `/api/transactions?limit=50&offset=0` | Danh sách giao dịch, mới nhất trước |
+| `GET` | `/api/transactions/{id}` | Chi tiết một giao dịch (`404` nếu không có) |
+
+`POST /api/transactions` chỉ chấp nhận bốn trường nghiệp vụ:
+
+```json
+{
+  "sender": "Nguyễn An",
+  "receiver": "Trần Bình",
+  "amount": 250000,
+  "description": "Học phí lớp an toàn thông tin"
+}
+```
+
+Backend tự sinh `id`, `nonce`, `created_at` và mọi trạng thái. Gửi thêm `hash`, `signature`,
+`security_status`… sẽ bị từ chối với `422` (`extra="forbid"`). Giao dịch mới ở trạng thái
+`pending/pending` cho tới khi Phase 3 ký và xác thực thật.
+
+
 ## Kiểm thử
 
 ```bash
@@ -78,8 +103,12 @@ npm run lint
 backend/
   app/
     config.py        # cấu hình từ biến môi trường
-    db.py            # kết nối + khởi tạo SQLite
+    db.py            # kết nối + schema SQLite (v2: transactions)
     main.py          # FastAPI app, CORS, /api/health
+    transactions/    # domain giao dịch (Phase 2)
+      schemas.py     # Pydantic: validate input, lọc output
+      repository.py  # SQLite: tạo / đọc / liệt kê
+      router.py      # POST/GET /api/transactions
   tests/
   pytest.ini
 frontend/
@@ -91,6 +120,7 @@ frontend/
       format.ts            # định dạng tiền tệ, thời gian, digest
     hooks/
       useBackendHealth.ts  # trạng thái kết nối backend
+      useTransactions.ts   # tải danh sách giao dịch từ API
     components/
       layout/Sidebar.tsx   # điều hướng + trạng thái backend
       AttackFlow.tsx       # Sender → Channel → Attacker → Receiver
@@ -98,11 +128,11 @@ frontend/
       StatCard.tsx, PageHeader.tsx, DemoDataNotice.tsx
     pages/
       DashboardPage.tsx        # F01
-      PaymentPage.tsx          # F02
+      PaymentPage.tsx          # F02 – tạo giao dịch qua API
       AttackPage.tsx           # F04
       SecurityCenterPage.tsx   # F05
-      TransactionsPage.tsx     # F06
-    data/placeholders.ts   # dữ liệu mẫu Phase 1 (sẽ bỏ dần)
+      TransactionsPage.tsx     # F06 – đọc giao dịch từ API
+    data/placeholders.ts   # dữ liệu mẫu Phase 1 (còn ở Dashboard/Attack/Security)
     test/setup.ts          # cleanup + polyfill ResizeObserver cho jsdom
 docs/
   ARCHITECTURE.md
@@ -115,7 +145,7 @@ PROJECT_PLAN.md      # đặc tả và kế hoạch triển khai
 | --- | --- | --- |
 | 0 | Foundation: scaffold, SQLite, kết nối FE ↔ BE | ✅ hoàn thành |
 | 1 | UI/UX: layout, sidebar, dashboard, payment, attack, security center, monitor | ✅ hoàn thành (dữ liệu mẫu) |
-| 2 | Payment engine: model, tạo/lưu/truy vấn giao dịch | ⬜ chưa bắt đầu |
+| 2 | Payment engine: model, tạo/lưu/truy vấn giao dịch | ✅ hoàn thành |
 | 3 | Crypto engine: SHA-256, HMAC-SHA256, verify | ⬜ chưa bắt đầu |
 | 4 | Attack simulation: tampering, replay | ⬜ chưa bắt đầu |
 | 5 | Visualization: luồng giao dịch, PASS/FAIL, animation | ⬜ chưa bắt đầu |

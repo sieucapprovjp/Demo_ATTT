@@ -4,26 +4,37 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 
-function stubHealth() {
+function stubApi() {
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      json: async () => ({
-        status: 'ok',
-        service: 'Payment Security Lab API',
-        version: '0.1.0',
-        database: { ok: true, error: null },
-      }),
+    vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/transactions')) {
+        return {
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          json: async () => ({ items: [], total: 0, limit: 50, offset: 0 }),
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: async () => ({
+          status: 'ok',
+          service: 'Payment Security Lab API',
+          version: '0.1.0',
+          database: { ok: true, error: null },
+        }),
+      }
     }),
   )
 }
 
 beforeEach(() => {
   window.location.hash = ''
-  stubHealth()
+  stubApi()
 })
 
 afterEach(() => {

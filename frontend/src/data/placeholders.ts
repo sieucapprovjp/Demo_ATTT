@@ -8,8 +8,12 @@
  * result: Phase 3 computes those on the backend only.
  */
 
-export type SecurityStatus = 'verified' | 'tampered' | 'replayed' | 'pending'
-export type TransactionStatus = 'accepted' | 'rejected' | 'pending'
+import type { SecurityStatus, TransactionStatus } from '../lib/api'
+
+// Status unions are defined next to the API contract so the placeholder data
+// and the real backend responses can never drift apart.
+export type { SecurityStatus, TransactionStatus }
+
 export type AttackKind = 'tampering' | 'replay'
 
 export interface TransactionSummary {

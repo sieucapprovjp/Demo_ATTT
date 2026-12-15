@@ -1,6 +1,6 @@
 import { Chip } from '@heroui/react'
 
-import type { SecurityStatus, TransactionStatus } from '../data/placeholders'
+import type { SecurityStatus, TransactionStatus } from '../lib/api'
 
 type ChipColor = 'success' | 'warning' | 'danger' | 'default' | 'accent'
 
