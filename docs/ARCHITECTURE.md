@@ -43,11 +43,17 @@ backend/
   tests/           # pytest, DB trỏ vào thư mục tạm qua tests/conftest.py
 frontend/
   src/
+    App.tsx        # shell + hash routing
     lib/api.ts     # client fetch có kiểu, ném ApiError
-    App.tsx        # shell; các trang được thêm ở Phase 1
+    pages/         # một page cho mỗi màn hình F01/F02/F04/F05/F06
+    components/    # UI dùng lại: Sidebar, StatCard, AttackFlow, StatusChip
+    data/          # placeholders.ts - dữ liệu mẫu Phase 1
 docs/
   ARCHITECTURE.md
 ```
+
+Quy ước lớp UI: `pages/` sở hữu state của màn hình, `components/` chỉ trình bày và nhận
+props. Không component nào gọi `fetch` trực tiếp — mọi lời gọi đi qua `lib/api.ts`.
 
 ## 4. Quyết định kiến trúc (ADR rút gọn)
 
@@ -78,6 +84,22 @@ docs/
   import package app, nhờ vậy `Settings` (frozen dataclass) không cần bị patch.
 - **Hệ quả:** test không bao giờ ghi vào `backend/data/payment_lab.db`.
 
+### ADR-005 – Hash routing thay vì React Router
+
+- **Bối cảnh:** ứng dụng có đúng 5 màn hình cố định, cần deep link và giữ trạng thái khi tải lại.
+- **Quyết định:** hook `useHashRoute()` đọc `location.hash`, lắng nghe `hashchange`.
+- **Hệ quả:** không thêm dependency; đổi màn hình không remount toàn bộ shell. Khi cần nested
+  route hoặc lazy loading theo route thì nên chuyển sang router thật.
+
+### ADR-006 – Dữ liệu mẫu tách riêng và được dán nhãn
+
+- **Bối cảnh:** Phase 1 cần giao diện hoàn chỉnh trước khi có backend của Phase 2–5, nhưng đặc tả
+  cấm hiển thị hash/chữ ký giả như thể là kết quả xác thực thật.
+- **Quyết định:** toàn bộ dữ liệu mẫu nằm trong `src/data/placeholders.ts`, mỗi màn hình dùng nó
+  đều render `DemoDataNotice` nói rõ đây là dữ liệu minh hoạ.
+- **Hệ quả:** khi Phase 2–5 xong, chỉ cần thay nguồn dữ liệu và xoá notice; không có logic bảo mật
+  nào nằm trong frontend để phải gỡ.
+
 ## 5. Bảo mật – checklist áp dụng cho các phase sau
 
 - [ ] `hmac.compare_digest()` cho mọi so sánh chữ ký.
@@ -91,3 +113,7 @@ docs/
 
 Phase 0 hoàn thành: scaffold FE/BE, SQLite khởi tạo, `/api/health` được frontend gọi thành công,
 test hai phía chạy được.
+
+Phase 1 hoàn thành: shell có sidebar + hash routing, 5 màn hình (Dashboard, Payment Simulator,
+Attack Simulator, Security Center, Transaction Monitor) dùng dữ liệu mẫu có dán nhãn, 22 test
+frontend phủ navigation, format, status chip và validate form thanh toán.

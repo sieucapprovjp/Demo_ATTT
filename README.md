@@ -84,9 +84,26 @@ backend/
   pytest.ini
 frontend/
   src/
-    lib/api.ts       # client API có kiểu dữ liệu
-    App.tsx          # shell ứng dụng
-    index.css        # Tailwind v4 + HeroUI theme
+    App.tsx                # shell: sidebar + vùng nội dung
+    lib/
+      api.ts               # client API có kiểu dữ liệu
+      navigation.ts        # hash routing (#/dashboard, #/payment, ...)
+      format.ts            # định dạng tiền tệ, thời gian, digest
+    hooks/
+      useBackendHealth.ts  # trạng thái kết nối backend
+    components/
+      layout/Sidebar.tsx   # điều hướng + trạng thái backend
+      AttackFlow.tsx       # Sender → Channel → Attacker → Receiver
+      StatusChip.tsx       # trạng thái bảo mật / xử lý
+      StatCard.tsx, PageHeader.tsx, DemoDataNotice.tsx
+    pages/
+      DashboardPage.tsx        # F01
+      PaymentPage.tsx          # F02
+      AttackPage.tsx           # F04
+      SecurityCenterPage.tsx   # F05
+      TransactionsPage.tsx     # F06
+    data/placeholders.ts   # dữ liệu mẫu Phase 1 (sẽ bỏ dần)
+    test/setup.ts          # cleanup + polyfill ResizeObserver cho jsdom
 docs/
   ARCHITECTURE.md
 PROJECT_PLAN.md      # đặc tả và kế hoạch triển khai
@@ -97,11 +114,11 @@ PROJECT_PLAN.md      # đặc tả và kế hoạch triển khai
 | Phase | Nội dung | Trạng thái |
 | --- | --- | --- |
 | 0 | Foundation: scaffold, SQLite, kết nối FE ↔ BE | ✅ hoàn thành |
-| 1 | UI/UX: layout, sidebar, dashboard, payment, attack, security center | ⬜ chưa bắt đầu |
+| 1 | UI/UX: layout, sidebar, dashboard, payment, attack, security center, monitor | ✅ hoàn thành (dữ liệu mẫu) |
 | 2 | Payment engine: model, tạo/lưu/truy vấn giao dịch | ⬜ chưa bắt đầu |
 | 3 | Crypto engine: SHA-256, HMAC-SHA256, verify | ⬜ chưa bắt đầu |
 | 4 | Attack simulation: tampering, replay | ⬜ chưa bắt đầu |
-| 5 | Visualization: luồng giao dịch, PASS/FAIL | ⬜ chưa bắt đầu |
+| 5 | Visualization: luồng giao dịch, PASS/FAIL, animation | ⬜ chưa bắt đầu |
 | 6 | Testing & finalization | ⬜ chưa bắt đầu |
 
 Chi tiết đặc tả: [`PROJECT_PLAN.md`](./PROJECT_PLAN.md). Quyết định kiến trúc: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
