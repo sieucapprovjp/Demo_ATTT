@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
 from .config import settings
+from .attacks import router as attacks_router
 from .db import healthcheck, init_db
 from .transactions import router as transactions_router
 
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(transactions_router, prefix=settings.api_prefix)
+app.include_router(attacks_router, prefix=settings.api_prefix)
 
 
 @app.get(f"{settings.api_prefix}/health", tags=["system"])

@@ -38,5 +38,7 @@ def empty_transactions():
 
     init_db()
     with closing(connect()) as conn:
+        conn.execute("DELETE FROM security_events")
+        conn.execute("DELETE FROM processed_nonces")
         conn.execute("DELETE FROM transactions")
     yield

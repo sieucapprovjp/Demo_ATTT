@@ -48,6 +48,13 @@ def insert_transaction(record: Mapping[str, Any]) -> dict[str, Any]:
                 record["created_at"],
             ),
         )
+        # Register the nonce atomically with the transaction so replay
+        # detection can never see a stored transaction without its nonce.
+        conn.execute(
+            "INSERT INTO processed_nonces (nonce, transaction_id, processed_at) "
+            "VALUES (?, ?, ?)",
+            (record["nonce"], record["id"], record["created_at"]),
+        )
         row = conn.execute(
             f"SELECT {_PUBLIC_COLUMNS} FROM transactions WHERE id = ?",
             (record["id"],),
@@ -73,6 +80,25 @@ def get_raw_transaction(transaction_id: str) -> dict[str, Any] | None:
     with session() as conn:
         row = conn.execute(
             f"SELECT {_RAW_COLUMNS} FROM transactions WHERE id = ?",
+            (transaction_id,),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def update_status(
+    transaction_id: str,
+    *,
+    security_status: str,
+    transaction_status: str,
+) -> dict[str, Any] | None:
+    """Update attack outcome flags without touching the signed fields."""
+    with session() as conn:
+        conn.execute(
+            "UPDATE transactions SET security_status = ?, transaction_status = ? WHERE id = ?",
+            (security_status, transaction_status, transaction_id),
+        )
+        row = conn.execute(
+            f"SELECT {_PUBLIC_COLUMNS} FROM transactions WHERE id = ?",
             (transaction_id,),
         ).fetchone()
     return dict(row) if row is not None else None
