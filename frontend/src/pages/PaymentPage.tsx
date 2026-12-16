@@ -202,8 +202,8 @@ export function PaymentPage() {
                   <Alert.Content>
                     <Alert.Title>Đã tạo giao dịch {created.id}</Alert.Title>
                     <Alert.Description>
-                      Giao dịch đang ở trạng thái chờ. Phase 3 sẽ băm SHA-256 và ký HMAC-SHA256
-                      trên backend, sau đó mới kết luận hợp lệ hay không.
+                      Backend đã băm SHA-256, ký HMAC-SHA256 và xác thực chữ ký trước khi lưu.
+                      Trạng thái bảo mật và xử lý do backend quyết định.
                     </Alert.Description>
                   </Alert.Content>
                 </Alert>

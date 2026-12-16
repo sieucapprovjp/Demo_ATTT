@@ -16,8 +16,8 @@ export type TransactionsState =
 export function useTransactions(limit = 50) {
   const [state, setState] = useState<TransactionsState>({ kind: 'loading' })
 
-  const load = useCallback(async () => {
-    setState({ kind: 'loading' })
+  const load = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    if (!silent) setState({ kind: 'loading' })
     try {
       const response = await api.transactions.list({ limit })
       setState({ kind: 'ready', items: response.items, total: response.total })

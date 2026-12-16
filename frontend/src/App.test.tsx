@@ -9,6 +9,14 @@ function stubApi() {
     'fetch',
     vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input)
+      if (url.includes('/attacks/events')) {
+        return {
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          json: async () => ({ items: [], total: 0, limit: 50, offset: 0 }),
+        }
+      }
       if (url.includes('/transactions')) {
         return {
           ok: true,

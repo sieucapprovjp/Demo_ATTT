@@ -10,8 +10,8 @@ const CREATED_TRANSACTION = {
   receiver: 'Trần Bình',
   amount: 250_000,
   description: 'Học phí lớp ATTT',
-  security_status: 'pending',
-  transaction_status: 'pending',
+  security_status: 'verified',
+  transaction_status: 'accepted',
   created_at: '2026-12-15T09:12:00+00:00',
 }
 
