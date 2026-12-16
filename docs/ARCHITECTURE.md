@@ -66,7 +66,7 @@ frontend/
     components/    # UI dùng lại: Sidebar, StatCard, AttackFlow, VerificationReport, CompareDigest, StatusChip
 docs/
   ARCHITECTURE.md
-  DEMO_SCRIPT.md   # kịch bản demo thuyết trình + lệnh API trực tiếp
+  DEMO_SCRIPT.md   # khung thuyết trình + demo bổ trợ + lệnh API trực tiếp
 ```
 
 Quy ước lớp UI: `pages/` sở hữu state của màn hình, `components/` chỉ trình bày và nhận
@@ -195,7 +195,7 @@ props. Không component nào gọi `fetch` trực tiếp — mọi lời gọi �
   hai để kiểm tra persistence sau restart, kiểm tra OpenAPI có đủ route, CORS chỉ cho origin cấu
   hình, `init_db()` backfill `processed_nonces` cho dữ liệu cũ, và quét toàn bộ response để chắc
   chắn secret không rò rỉ. Bổ sung unit test cho `frontend/src/lib/reports.ts` và test Security
-  Center tải báo cáo replay kèm giao dịch gốc. Kịch bản thuyết trình + lệnh `curl` nằm ở
+  Center tải báo cáo replay kèm giao dịch gốc. Khung thuyết trình, demo bổ trợ + lệnh `curl` nằm ở
   `docs/DEMO_SCRIPT.md`, README liệt kê hạn chế đã biết.
 - **Hệ quả:** test backend chạy hoàn toàn trong bộ nhớ/thư mục tạm, không cần dựng server thật;
   hành vi tích hợp FE ↔ BE và hợp đồng response được khóa bằng test hồi quy. Khi thêm endpoint mới
@@ -253,7 +253,8 @@ Dashboard và Transaction Monitor), `tsc -b` và `oxlint` sạch.
 Phase 6 hoàn thành: thêm `backend/tests/test_integration.py` (6 test) phủ trọn kịch bản nghiệm thu
 qua mọi API endpoint, persistence qua restart, OpenAPI, CORS, backfill `processed_nonces` và bản ghi
 legacy chưa ký; thêm 7 unit test cho `frontend/src/lib/reports.ts` và 1 test Security Center cho báo
-cáo replay (tải kèm giao dịch gốc). Thêm `docs/DEMO_SCRIPT.md` (kịch bản demo + lệnh `curl`), cập
+cáo replay (tải kèm giao dịch gốc). Thêm `docs/DEMO_SCRIPT.md` (khung thuyết trình + demo bổ trợ +
+lệnh `curl`), cập
 nhật README (hướng dẫn demo, kiểm thử, hạn chế đã biết) và ADR-012. Backend 112 test, frontend 55
 test / 11 file; `tsc -b`, `oxlint`, `npm run build` đều chạy thành công (chỉ còn cảnh báo kích thước
 chunk của Vite). Đã smoke-test thủ công qua Vite proxy (`/api` → uvicorn với DB tạm): health, tạo

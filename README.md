@@ -125,20 +125,18 @@ UI Phase 5 nối toàn bộ các màn hình với API thật (không còn dữ l
 - **Dashboard**: số liệu tổng hợp, biểu đồ 6 ngày gần nhất và sự kiện bảo mật gần đây đọc từ
   backend.
 
-## Kịch bản demo
+## Thuyết trình & demo bổ trợ
 
-Kịch bản thuyết trình từng bước (chuẩn bị, lời thoại, câu hỏi thường gặp và lệnh `curl` demo API)
-nằm trong [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md).
+Khung thuyết trình 8–10 phút, trong đó demo chỉ chiếm 2–3 phút để làm bằng chứng, nằm trong
+[`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md).
 
-Tóm tắt nhanh các bước demo:
+Demo bổ trợ tối giản:
 
-1. Tạo 2 giao dịch hư cấu trong **Payment Simulator**.
-2. Xem **Transaction Monitor**, mở chi tiết để thấy PASS và hash/HMAC backend tính; tải lại trang để
-   thấy dữ liệu vẫn còn.
-3. Chạy **Transaction Tampering** (sửa `amount`/`receiver`) → FAIL do hash và HMAC không còn khớp.
-4. Chạy **Replay Attack** → bị từ chối `409` dù chữ ký vẫn hợp lệ (id/nonce đã xử lý).
-5. Mở **Security Center** xem lại báo cáo đã lưu và xác thực giao dịch gốc → PASS.
-6. Quay lại **Dashboard** xem số liệu và sự kiện bảo mật cập nhật.
+1. Tạo một giao dịch hư cấu trong **Payment Simulator**.
+2. Mở **Transaction Monitor** để thấy PASS cùng hash/HMAC do backend tính.
+3. Chạy **Transaction Tampering** (sửa `amount`) → FAIL vì hash và HMAC không còn khớp.
+4. Chạy **Replay Attack** → bị từ chối `409` dù chữ ký vẫn hợp lệ.
+5. Mở **Security Center** (tuỳ chọn) để xem báo cáo đã lưu.
 
 > 💡 Đặt `PSL_HMAC_SECRET` cố định trước khi chạy demo nếu muốn chữ ký vẫn xác thực được sau khi
 > restart backend (xem mục [Cấu hình](#cấu-hình)).
@@ -238,7 +236,7 @@ frontend/
     test/setup.ts          # cleanup + polyfill ResizeObserver/getAnimations cho jsdom
 docs/
   ARCHITECTURE.md      # kiến trúc, ADR, trạng thái từng phase
-  DEMO_SCRIPT.md       # kịch bản demo thuyết trình từng bước
+  DEMO_SCRIPT.md       # khung thuyết trình + demo bổ trợ 2–3 phút
 PROJECT_PLAN.md        # đặc tả và kế hoạch triển khai
 ```
 

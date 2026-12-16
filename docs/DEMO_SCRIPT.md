@@ -1,17 +1,133 @@
-# Kịch bản demo – Payment Security Lab
+# Thuyết trình chính & demo bổ trợ – Payment Security Lab
 
-Tài liệu này là kịch bản thuyết trình từng bước cho buổi demo khoảng **5–7 phút**.
+Tài liệu này dùng cho buổi trình bày khoảng **8–10 phút**, trong đó:
+
+- **Thuyết trình là trục chính:** giải thích vấn đề, cơ chế và kiến trúc.
+- **Demo bổ trợ chỉ 2–3 phút:** chèn đúng một lần để chứng minh ba luận điểm: dữ liệu bị sửa thì
+  bị phát hiện, chữ ký không thể giả khi không có khoá, và replay bị chặn dù chữ ký vẫn đúng.
+- Demo **không phải** phần dẫn dắt. Không thao tác từng màn hình, không đọc nội dung UI, không biến
+  buổi nói thành hướng dẫn sử dụng phần mềm.
+
 Mọi giao dịch đều là dữ liệu hư cấu; ứng dụng không kết nối ngân hàng hay lưu thông tin thẻ.
 
 ---
 
-## 1. Chuẩn bị trước khi trình bày
+## 1. Nguyên tắc khi trình bày
 
-### 1.1. Đặt khoá HMAC cố định
+1. **Nói trước, thao tác sau.** Mỗi lần chuyển sang demo, nói rõ đang chứng minh điều gì trong
+   1 câu, rồi mới bấm.
+2. **Chỉ demo 3 thao tác chính:** tạo giao dịch → kiểm tra toàn vẹn → tampering/replay. Các màn
+   hình còn lại chỉ mở nếu còn thời gian.
+3. **Không sửa lỗi trên sân khấu.** Nếu app hoặc mạng có vấn đề, chuyển ngay sang ảnh chụp, video
+   hoặc lệnh API dự phòng rồi tiếp tục bài nói.
+4. **Mỗi demo gắn với một slide.** Demo xong quay lại nội dung thuyết trình, không tiếp tục bấm
+   lung tung.
+5. **Không mở terminal/DevTools trong lúc demo**, trừ khi khán giả yêu cầu xem API trực tiếp.
+
+---
+
+## 2. Dàn ý thuyết trình 8–10 phút
+
+| Thời lượng | Nội dung chính | Demo / chuyển cảnh |
+| --- | --- | --- |
+| 0:00–1:00 | Mở đầu: mục tiêu mô phỏng toàn vẹn và xác thực giao dịch điện tử. | Mở Dashboard, chỉ trạng thái **Backend online**. |
+| 1:00–3:00 | Vấn đề: dữ liệu trên đường truyền có thể bị sửa; chữ ký có thể bị dùng lại. | Không thao tác. |
+| 3:00–5:30 | Giải pháp: canonical JSON, SHA-256 phát hiện sửa đổi, HMAC-SHA256 xác thực nguồn gốc, nonce chống replay. | Không thao tác; chuẩn bị chuyển sang demo. |
+| 5:30–8:00 | **Demo bổ trợ 2–3 phút** (mục 3). | Payment Simulator → Transaction Monitor → Attack Simulator. |
+| 8:00–9:00 | Kiến trúc: mọi quyết định bảo mật ở backend; frontend chỉ gửi 4 trường nghiệp vụ và hiển thị kết quả. | Có thể mở nhanh Security Center nếu còn giờ. |
+| 9:00–10:00 | Kết luận: bài học, giới hạn của lab, hướng phát triển. | Quay lại slide kết luận. |
+
+> Nếu chỉ có 5–6 phút: giữ phần mở đầu, giải pháp và **một** kịch bản tampering. Bỏ replay và
+> Security Center; dùng lời để giải thích.
+
+---
+
+## 3. Demo bổ trợ 2–3 phút
+
+**Chuẩn bị trước khi lên trình bày:** tạo sẵn một giao dịch trong **Payment Simulator** để dùng cho
+kịch bản replay, mở sẵn Dashboard và thu nhỏ cửa sổ trình duyệt cho vừa màn hình.
+
+> Có thể dùng cùng một giao dịch cho cả tampering và replay để tiết kiệm thời gian. Nếu muốn tách
+> bạch, dùng giao dịch đã tạo sẵn cho replay.
+
+### 3.1. Tạo giao dịch – khoảng 25 giây
+
+1. Mở **Payment Simulator**.
+2. Nhập nhanh:
+   - Người gửi: `Nguyễn An`
+   - Người nhận: `Trần Bình`
+   - Số tiền: `250000`
+   - Mô tả: `Học phí lớp an toàn thông tin`
+3. Bấm **Tạo giao dịch**.
+
+**Lời thoại gợi ý:**
+
+> “Client chỉ gửi bốn trường nghiệp vụ. Backend tự sinh id, nonce, thời gian, băm SHA-256, ký
+> HMAC-SHA256, tự kiểm tra chữ ký rồi mới lưu. Khoá bí mật không bao giờ rời backend.”
+
+**Kết quả cần chỉ:** `VERIFIED / ACCEPTED`.
+
+### 3.2. Kiểm tra toàn vẹn – khoảng 30 giây
+
+1. Mở **Transaction Monitor**.
+2. Bấm **Chi tiết** ở giao dịch vừa tạo.
+3. Chỉ vào:
+   - Kết quả **PASS – Chữ ký HMAC-SHA256 hợp lệ**.
+   - Hash gốc và hash tính lại **MATCH**.
+   - HMAC gốc **VALID**.
+
+**Lời thoại gợi ý:**
+
+> “Đây là bằng chứng cho phần vừa trình bày: backend tính lại hash và xác thực HMAC trên đúng dữ
+> liệu đã lưu, frontend chỉ hiển thị kết quả.”
+
+### 3.3. Tampering – khoảng 50 giây
+
+1. Mở **Attack Simulator**, chọn giao dịch vừa tạo.
+2. Ở tab **Transaction Tampering**, sửa số tiền `250000` → `999000`.
+3. Bấm **Gửi giao dịch bị sửa**.
+
+**Lời thoại gợi ý:**
+
+> “Kẻ tấn công sửa được dữ liệu trên đường truyền nhưng không có khoá HMAC, nên không tạo được chữ
+> ký mới. Chữ ký cũ bị giữ lại và lập tức lộ sai lệch.”
+
+**Kết quả cần chỉ:** `FAIL`, hash **MISMATCH**, HMAC **MISMATCH**, trạng thái
+`TAMPERED / REJECTED`.
+
+### 3.4. Replay – khoảng 30 giây
+
+1. Chuyển sang tab **Replay Attack**.
+2. Chọn giao dịch đã chuẩn bị sẵn.
+3. Bấm **Gửi lại giao dịch**.
+
+**Lời thoại gợi ý:**
+
+> “Bản tin không bị sửa nên chữ ký vẫn đúng. Nhưng id và nonce đã nằm trong danh sách đã xử lý,
+> nên backend trả 409 và từ chối. Xác thực toàn vẹn là chưa đủ; còn phải chống replay.”
+
+**Kết quả cần chỉ:** HTTP `409`, không có giao dịch mới.
+
+### 3.5. Security Center – khoảng 15 giây (tuỳ chọn)
+
+1. Mở **Security Center** → tab **Báo cáo tấn công**.
+2. Chỉ vào sự kiện vừa tạo và nói:
+
+> “Báo cáo đầy đủ được backend lưu trong SQLite, nên tải lại trang vẫn xem lại được. Đây là audit
+> trail, không phải dữ liệu frontend tự dựng.”
+
+### 3.6. Kết thúc demo
+
+Quay lại slide đang trình bày. **Không** tiếp tục thao tác trên app.
+
+---
+
+## 4. Chuẩn bị trước buổi trình bày (khoảng 5 phút)
+
+### 4.1. Đặt khoá HMAC cố định
 
 Nếu không đặt `PSL_HMAC_SECRET`, backend sinh khoá ngẫu nhiên mỗi lần khởi động và chữ ký cũ sẽ
-không còn xác thực được sau khi restart. Với buổi demo chỉ chạy một lần thì vẫn ổn, nhưng nên đặt
-cố định để dữ liệu tồn tại qua lần khởi động lại:
+không xác thực được sau khi restart.
 
 **PowerShell (Windows):**
 
@@ -25,7 +141,7 @@ $env:PSL_HMAC_SECRET = "demo-only-secret-do-not-use-in-production"
 export PSL_HMAC_SECRET="demo-only-secret-do-not-use-in-production"
 ```
 
-### 1.2. Xoá dữ liệu cũ để bắt đầu sạch
+### 4.2. Xoá dữ liệu cũ để bắt đầu sạch
 
 Dừng backend rồi xoá file SQLite (và các file WAL/SHM đi kèm):
 
@@ -37,7 +153,7 @@ Remove-Item backend\data\payment_lab.db* -ErrorAction SilentlyContinue
 rm -f backend/data/payment_lab.db*
 ```
 
-### 1.3. Khởi động hai terminal
+### 4.3. Khởi động backend và frontend
 
 **Terminal 1 – Backend:**
 
@@ -55,98 +171,29 @@ npm run dev
 
 Mở `http://localhost:5173`. Kiểm tra sidebar hiển thị **Backend online** và **SQLite connected**.
 
-### 1.4. Kiểm tra nhanh trước khi demo (tuỳ chọn)
+### 4.4. Checklist trước khi bắt đầu
 
-```bash
-cd backend && python -m pytest -q
-cd frontend && npx vitest run && npx tsc -b && npm run lint
-```
-
----
-
-## 2. Kịch bản trình bày từng bước
-
-### Bước 0 – Giới thiệu (khoảng 30 giây)
-
-- Mở **Dashboard**. Giới thiệu mục tiêu: mô phỏng cách bảo vệ toàn vẹn và xác thực giao dịch điện tử
-  bằng SHA-256, HMAC-SHA256, chống sửa đổi và chống replay.
-- Nhấn mạnh nguyên tắc: **mọi quyết định bảo mật nằm ở backend**; frontend chỉ gửi dữ liệu nghiệp vụ
-  và hiển thị kết quả. Khoá HMAC không bao giờ rời backend.
-
-### Bước 1 – Tạo giao dịch hư cấu (khoảng 45 giây)
-
-1. Mở **Payment Simulator**.
-2. Nhập:
-   - Người gửi: `Nguyễn An`
-   - Người nhận: `Trần Bình`
-   - Số tiền: `250000`
-   - Mô tả: `Học phí lớp an toàn thông tin`
-3. Chỉ vào panel **Xem trước payload**: chỉ có 4 trường nghiệp vụ, không có `hash`, `signature`,
-   `security_status` hay `transaction_status`.
-4. Bấm **Tạo giao dịch**. Giải thích: backend tự sinh `id`, `nonce`, `created_at`, băm SHA-256, ký
-   HMAC-SHA256, tự xác thực rồi mới lưu với trạng thái `verified/accepted`.
-5. Tạo thêm một giao dịch thứ hai (ví dụ `Lê Chi` → `Phạm Dũng`, `1500000`, `Đặt cọc`) để dùng cho
-   kịch bản replay.
-
-### Bước 2 – Transaction Monitor và kiểm tra toàn vẹn (khoảng 45 giây)
-
-1. Mở **Transaction Monitor**. Hai giao dịch vừa tạo xuất hiện với trạng thái `VERIFIED` / `ACCEPTED`.
-2. Bấm **Chi tiết** ở giao dịch thứ nhất:
-   - Kết quả **PASS – Chữ ký HMAC-SHA256 hợp lệ**.
-   - Hiển thị hash gốc vs hash tính lại, chữ ký gốc, canonical payload và giải thích từ backend.
-3. Tải lại trang (`F5`): dữ liệu và trạng thái vẫn còn vì đã lưu trong SQLite.
-
-### Bước 3 – Tampering (khoảng 1 phút 15 giây)
-
-1. Mở **Attack Simulator**, chọn giao dịch thứ nhất (`Nguyễn An` → `Trần Bình`).
-2. Ở tab **Transaction Tampering**, sửa:
-   - Số tiền: `250000` → `999999`
-   - Người nhận: `Trần Bình` → `Tài Khoản Lạ`
-3. Quan sát lưu đồ `Sender → Channel → Attacker → Receiver`: node Attacker hiển thị rõ các field bị sửa.
-4. Bấm **Gửi giao dịch bị sửa**:
-   - Kết quả **FAIL – Dữ liệu đã bị thay đổi — chữ ký không còn khớp**.
-   - So sánh dữ liệu gốc và dữ liệu bị sửa; hash tính lại khác hash gốc, HMAC tính lại khác chữ ký gốc.
-   - Thông điệp chính: attacker sửa được dữ liệu trên đường truyền nhưng **không có khoá HMAC** nên
-     không thể tạo chữ ký mới hợp lệ; chữ ký gốc vẫn bị giữ lại và lập tức lộ sai lệch.
-   - Giao dịch bị đánh dấu `tampered/rejected`, nhưng các field đã ký và hash/chữ ký gốc trong DB
-     không bị thay đổi.
-
-### Bước 4 – Replay Attack (khoảng 45 giây)
-
-1. Chọn giao dịch thứ hai trong **Attack Simulator**, chuyển sang tab **Replay Attack**.
-2. Bấm **Gửi lại giao dịch**.
-3. Kết quả **FAIL – Giao dịch replay bị từ chối (409)**:
-   - Chữ ký HMAC-SHA256 và hash SHA-256 **vẫn hợp lệ** (bản tin không bị sửa).
-   - Nhưng `transaction_id`/`nonce` đã nằm trong bảng `processed_nonces` (đăng ký atomic khi tạo
-     giao dịch) nên backend trả `409` và từ chối.
-   - Không có bản ghi giao dịch mới nào được thêm.
-   - Thông điệp chính: xác thực toàn vẹn/nguồn gốc là chưa đủ — cần cả **chống replay** bằng định
-     danh giao dịch và nonce dùng một lần.
-
-### Bước 5 – Security Center (khoảng 45 giây)
-
-1. Mở **Security Center** → tab **Báo cáo tấn công**.
-2. Chọn sự kiện tampering và sự kiện replay vừa tạo: báo cáo đầy đủ (dữ liệu gốc/bị sửa, hash,
-   HMAC, kết luận PASS/FAIL, giải thích) được đọc lại từ backend, nên **vẫn hiển thị đúng sau khi tải
-   lại trang**.
-3. Chuyển sang tab **Xác thực giao dịch gốc**, chọn giao dịch thứ nhất:
-   - Kết quả **PASS** về mặt mật mã, dù trạng thái hiện tại là `tampered/rejected`.
-   - Giải thích: bản ghi gốc đã ký không bị ghi đè; trạng thái `rejected` phản ánh việc phát hiện tấn
-     công trên đường truyền, còn dữ liệu gốc vẫn toàn vẹn.
-
-### Bước 6 – Dashboard và tổng kết (khoảng 30 giây)
-
-1. Quay lại **Dashboard**: số liệu tổng giao dịch, thành công, bị từ chối, tấn công phát hiện, biểu
-   đồ 6 ngày và danh sách sự kiện gần đây đã cập nhật từ backend.
-2. Tổng kết:
-   - SHA-256 phát hiện thay đổi dữ liệu; HMAC-SHA256 xác thực nguồn gốc bằng khoá bí mật chỉ ở backend.
-   - `processed_nonces` chặn replay dù chữ ký hợp lệ.
-   - Frontend không tự tính hash/HMAC hay tự đặt trạng thái; không nhận field xác thực từ client.
-   - Đây là mô phỏng giáo dục, không phải hệ thống thanh toán production.
+- [ ] Đã đặt `PSL_HMAC_SECRET` cố định.
+- [ ] Database sạch, không còn giao dịch/sự kiện cũ.
+- [ ] Backend và frontend đang chạy, sidebar báo online.
+- [ ] Đã tạo sẵn một giao dịch cho kịch bản replay.
+- [ ] Trình duyệt ở chế độ toàn màn hình, zoom khoảng 100–110%.
+- [ ] Đã chuẩn bị ảnh chụp/video dự phòng cho 3 kết quả PASS, FAIL và 409.
 
 ---
 
-## 3. Gợi ý trả lời câu hỏi
+## 5. Phương án dự phòng
+
+| Tình huống | Cách xử lý |
+| --- | --- |
+| App không tải hoặc backend offline | Chuyển sang ảnh chụp 3 màn hình chính; tiếp tục giải thích bằng slide. Không khởi động lại server trước khán giả. |
+| Demo tampering lỗi | Dùng ảnh báo cáo FAIL đã chuẩn bị, hoặc chạy lệnh `curl` ở mục 7. |
+| Hết thời gian | Bỏ replay và Security Center; giữ tạo giao dịch + kiểm tra toàn vẹn + tampering. |
+| Khán giả hỏi sâu về API | Mở `http://127.0.0.1:8000/docs` sau buổi nói, không chen vào giữa demo. |
+
+---
+
+## 6. Câu hỏi thường gặp
 
 | Câu hỏi | Trả lời ngắn |
 | --- | --- |
@@ -160,10 +207,9 @@ cd frontend && npx vitest run && npx tsc -b && npm run lint
 
 ---
 
-## 4. Demo API trực tiếp (tuỳ chọn)
+## 7. Phụ lục A – Demo API trực tiếp (chỉ dùng khi được hỏi)
 
-Dùng khi muốn chứng minh backend hoạt động độc lập với frontend (`curl` có sẵn trên Windows 10+,
-macOS và Linux):
+`curl` có sẵn trên Windows 10+, macOS và Linux:
 
 ```bash
 # 1. Tạo giao dịch (chỉ 4 trường nghiệp vụ)
@@ -198,7 +244,7 @@ Tài liệu API tương tác: `http://127.0.0.1:8000/docs`.
 
 ---
 
-## 5. Xử lý sự cố nhanh
+## 8. Phụ lục B – Xử lý sự cố nhanh
 
 | Hiện tượng | Cách xử lý |
 | --- | --- |
