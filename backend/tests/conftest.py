@@ -15,6 +15,9 @@ import pytest
 
 TEST_DATA_DIR = Path(tempfile.mkdtemp(prefix="psl-tests-"))
 os.environ["PSL_DATABASE_PATH"] = str(TEST_DATA_DIR / "test.db")
+# Fixed HMAC key for deterministic tests; set before the app package is imported.
+TEST_HMAC_SECRET = "psl-test-hmac-secret-do-not-use-in-production-2026"
+os.environ["PSL_HMAC_SECRET"] = TEST_HMAC_SECRET
 
 
 @pytest.fixture()

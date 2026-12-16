@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from . import repository
-from .schemas import TransactionCreate, TransactionList, TransactionRead
+from . import repository, service
+from .schemas import (
+    TransactionCreate,
+    TransactionList,
+    TransactionRead,
+    TransactionVerification,
+)
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
+
+_NOT_FOUND = "Không tìm thấy giao dịch"
 
 
 @router.post(
@@ -17,12 +24,13 @@ router = APIRouter(prefix="/transactions", tags=["transactions"])
     summary="Create a simulated payment transaction",
 )
 def create_transaction(payload: TransactionCreate) -> TransactionRead:
-    """Persist a new transaction.
+    """Hash, sign, verify and persist a new transaction.
 
     Only business fields are accepted. The server generates the identifier,
-    nonce and timestamp, and deliberately leaves verification for Phase 3.
+    nonce and timestamp, computes the SHA-256 hash and HMAC-SHA256 signature,
+    and marks the record ``verified/accepted`` after the signature checks out.
     """
-    record = repository.create_transaction(payload)
+    record = service.create_transaction(payload)
     return TransactionRead.model_validate(record)
 
 
@@ -41,6 +49,18 @@ def list_transactions(
 
 
 @router.get(
+    "/{transaction_id}/verify",
+    response_model=TransactionVerification,
+    summary="Recompute hash and verify the HMAC signature",
+)
+def verify_transaction(transaction_id: str) -> TransactionVerification:
+    result = service.verify_transaction(transaction_id)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
+    return TransactionVerification.model_validate(result)
+
+
+@router.get(
     "/{transaction_id}",
     response_model=TransactionRead,
     summary="Read one transaction",
@@ -48,8 +68,5 @@ def list_transactions(
 def get_transaction(transaction_id: str) -> TransactionRead:
     record = repository.get_transaction(transaction_id)
     if record is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Không tìm thấy giao dịch",
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
     return TransactionRead.model_validate(record)

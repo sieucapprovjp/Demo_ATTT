@@ -1,84 +1,78 @@
 """SQLite persistence for transactions.
 
-Nothing here knows about HTTP. The router validates input through Pydantic and
-hands over a ``TransactionCreate``; the repository owns identifiers, nonces and
-timestamps so a client can never choose them.
+Nothing here knows about HTTP or cryptography. The service layer builds the
+record (identifiers, nonce, timestamp, hash, signature) and the repository only
+inserts and reads rows.
 """
 
 from __future__ import annotations
 
-import secrets
-import sqlite3
-from datetime import datetime, timezone
+from collections.abc import Mapping
 from typing import Any
 
 from ..db import session
-from .schemas import TransactionCreate
 
 _PUBLIC_COLUMNS = (
     "id, sender, receiver, amount, description, "
     "security_status, transaction_status, created_at"
 )
 
-
-def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _new_id(now: datetime) -> str:
-    """Human-readable, collision-resistant identifier.
-
-    A random suffix avoids a shared counter (and the locking that would come
-    with it) while still sorting visually by year.
-    """
-    return f"TX-{now.year}-{secrets.token_hex(4).upper()}"
+_RAW_COLUMNS = (
+    "id, sender, receiver, amount, description, nonce, "
+    "payload_hash, signature, security_status, transaction_status, created_at"
+)
 
 
-def create_transaction(payload: TransactionCreate) -> dict[str, Any]:
-    """Insert a new transaction and return its public representation.
-
-    ``security_status``/``transaction_status`` start as ``pending``: Phase 3
-    signs the record and moves it to ``verified``/``accepted``. Phase 2 must not
-    claim a verification it has not performed.
-    """
-    now = _utc_now()
-    transaction_id = _new_id(now)
-    nonce = secrets.token_hex(16)
-    created_at = now.isoformat(timespec="seconds")
-
+def insert_transaction(record: Mapping[str, Any]) -> dict[str, Any]:
+    """Insert a fully-signed transaction and return its public representation."""
     with session() as conn:
         conn.execute(
             """
             INSERT INTO transactions (
                 id, sender, receiver, amount, description, nonce,
+                payload_hash, signature,
                 security_status, transaction_status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'pending', ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                transaction_id,
-                payload.sender,
-                payload.receiver,
-                payload.amount,
-                payload.description,
-                nonce,
-                created_at,
+                record["id"],
+                record["sender"],
+                record["receiver"],
+                record["amount"],
+                record["description"],
+                record["nonce"],
+                record["payload_hash"],
+                record["signature"],
+                record["security_status"],
+                record["transaction_status"],
+                record["created_at"],
             ),
         )
         row = conn.execute(
             f"SELECT {_PUBLIC_COLUMNS} FROM transactions WHERE id = ?",
-            (transaction_id,),
+            (record["id"],),
         ).fetchone()
 
     if row is None:  # pragma: no cover - insert just succeeded
-        raise sqlite3.DatabaseError("transaction disappeared after insert")
+        raise RuntimeError("transaction disappeared after insert")
     return dict(row)
 
 
 def get_transaction(transaction_id: str) -> dict[str, Any] | None:
-    """Return one transaction or ``None`` when the id is unknown."""
+    """Return one public transaction or ``None`` when the id is unknown."""
     with session() as conn:
         row = conn.execute(
             f"SELECT {_PUBLIC_COLUMNS} FROM transactions WHERE id = ?",
+            (transaction_id,),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def get_raw_transaction(transaction_id: str) -> dict[str, Any] | None:
+    """Return the full row (nonce, hash, signature) for verification."""
+    with session() as conn:
+        row = conn.execute(
+            f"SELECT {_RAW_COLUMNS} FROM transactions WHERE id = ?",
             (transaction_id,),
         ).fetchone()
     return dict(row) if row is not None else None

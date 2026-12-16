@@ -5,8 +5,9 @@ These cover the security-relevant rules of the payment engine:
 * clients may only send business fields (no hash/signature/status/nonce/id);
 * amounts and party names are validated on the backend, not just in the UI;
 * a created transaction is really stored in SQLite and can be read back;
-* new records stay ``pending`` until Phase 3 performs real verification;
-* nonces are backend-generated, unique and never returned by the API.
+* new records are signed and verified in Phase 3 (``verified/accepted``);
+* nonces are backend-generated, unique and never returned by the API;
+* hash and signature are stored but not leaked through list/detail responses.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ def create(client, **overrides):
     return client.post("/api/transactions", json={**VALID_PAYLOAD, **overrides})
 
 
-def test_create_returns_a_pending_transaction(client):
+def test_create_returns_a_verified_transaction(client):
     response = create(client)
 
     assert response.status_code == 201
@@ -42,9 +43,9 @@ def test_create_returns_a_pending_transaction(client):
     assert body["receiver"] == VALID_PAYLOAD["receiver"]
     assert body["amount"] == VALID_PAYLOAD["amount"]
     assert body["description"] == VALID_PAYLOAD["description"]
-    # No cryptography has run yet, so the record must not claim verification.
-    assert body["security_status"] == "pending"
-    assert body["transaction_status"] == "pending"
+    # Phase 3 hashes, signs and verifies before accepting the record.
+    assert body["security_status"] == "verified"
+    assert body["transaction_status"] == "accepted"
     # Server-owned fields never travel to the client.
     assert "nonce" not in body
     assert "signature" not in body
@@ -135,8 +136,10 @@ def test_nonce_is_generated_server_side_and_unique(client):
     assert len(rows) == 2
     assert len(nonces) == 2
     assert all(len(nonce) == 32 for nonce in nonces)
-    # Phase 3 has not run yet, so the crypto columns stay empty.
-    assert all(row["payload_hash"] is None and row["signature"] is None for row in rows)
+    # Phase 3 populates both crypto columns with 64-char lowercase hex.
+    for row in rows:
+        assert len(row["payload_hash"]) == 64 and row["payload_hash"] == row["payload_hash"].lower()
+        assert len(row["signature"]) == 64 and row["signature"] == row["signature"].lower()
     assert {row["id"] for row in rows} == {first["id"], second["id"]}
 
 

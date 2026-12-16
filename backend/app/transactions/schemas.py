@@ -43,9 +43,9 @@ class TransactionCreate(BaseModel):
 class TransactionRead(BaseModel):
     """Public representation of a stored transaction.
 
-    The HMAC signature and the stored nonce are deliberately not exposed:
-    the signature is an authentication artefact, and no UI needs the nonce.
-    Phase 3 can add a dedicated verification response when it has real data.
+    The HMAC signature, stored hash and nonce are not part of the list/detail
+    contract; the dedicated ``/verify`` response exposes the hash/signature
+    artefacts for the Security Center. The secret key is never exposed.
     """
 
     id: str
@@ -65,3 +65,24 @@ class TransactionList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class TransactionVerification(BaseModel):
+    """Backend-computed integrity result for one transaction.
+
+    Exposes the public hash/HMAC artefacts for teaching purposes but never
+    the secret key. ``original_hash``/``original_signature`` are what was
+    stored; ``recomputed_hash`` is calculated fresh from the stored fields.
+    """
+
+    transaction_id: str
+    verified: bool
+    hash_matches: bool
+    signature_valid: bool
+    original_hash: str | None
+    recomputed_hash: str
+    original_signature: str | None
+    canonical_payload: str
+    explanation: str
+    security_status: SecurityStatus
+    transaction_status: TransactionStatus
